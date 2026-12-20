@@ -90,7 +90,7 @@ function render() {
     const mins = []; for (let i = 0; i < 60; i += 5) mins.push(String(i).padStart(2, '0'));
     h += '<div class="card"><h2>日報</h2>'
       + '<label>開始時刻</label><div class="big">' + esc(DATA.startTime) + '</div>'
-      + (DATA.late ? '<div class="warn">9:00より後に開始の打刻があったため、遅刻として打刻の時刻を記録します。</div>' : '<div class="note">開始時刻は9:00で記録します。</div>')
+      + (DATA.late ? '<div class="warn">８H不足</div>' : '<div class="note">開始時刻は9:00で記録します。</div>')
       + '<label>終了時刻</label><div class="row"><select id="endH">' + opts(hours, dh) + '</select>時<select id="endM">' + opts(mins, dm) + '</select>分</div>'
       + '<div class="card" style="background:#f7f9ff;margin:12px 0 0"><div>今日の残業：<b id="otToday"></b></div><div>今月の残業（今日を含む）：<b id="otMonth"></b></div><div class="note">勤務時間は9:00〜18:00（12:00〜13:00は休憩）。18:00より後を残業として計算します。</div></div>'
       + (DATA.showMileage ? '<label>走行距離（km）</label><input id="mileage" inputmode="decimal" placeholder="例：12345">' : '')
