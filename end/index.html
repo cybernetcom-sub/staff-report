@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>終了報告</title>
+<script charset="utf-8" src="https://static.worksmobile.net/static/wm/woff/edge/3.7.4/sdk.js"></script>
+<style>
+body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;background:#f5f6f8;color:#222}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:8px 0 4px}
+.sub{color:#555;font-size:14px;margin-bottom:12px}
+.card{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{font-size:16px;margin:0 0 12px}
+label{display:block;font-size:14px;margin:12px 0 4px;color:#333}
+input,select,textarea{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px;background:#fff}
+textarea{min-height:72px}
+.row{display:flex;gap:8px;align-items:center}.row select{flex:1}
+.big{font-size:24px;font-weight:bold}
+.note{font-size:13px;color:#666}
+.warn{background:#fff4e5;border:1px solid #f0b46c;border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
+.err{background:#fdecec;border:1px solid #e4a0a0;border-radius:8px;padding:12px;font-size:15px}
+.toggle{display:flex;gap:8px}.toggle button{flex:1;padding:12px;font-size:16px;border-radius:8px;border:1px solid #bbb;background:#fff}
+.toggle button.on{background:#2f6fde;color:#fff;border-color:#2f6fde}
+.counter{display:flex;align-items:center;gap:12px;margin-top:6px}
+.counter button{width:44px;height:44px;font-size:22px;border-radius:50%;border:1px solid #bbb;background:#fff}
+.counter .num{font-size:22px;font-weight:bold;min-width:2em;text-align:center}
+.inc{border:1px dashed #bbb;border-radius:10px;padding:12px;margin-top:12px}
+.inc .del{float:right;font-size:13px;color:#c33;background:none;border:none}
+.add{margin-top:12px;width:100%;padding:12px;font-size:15px;border-radius:8px;border:1px dashed #2f6fde;background:#eef3fd;color:#2f6fde}
+.submit{width:100%;padding:16px;font-size:18px;font-weight:bold;border:none;border-radius:10px;background:#2f6fde;color:#fff;margin:16px 0 40px}
+.submit:disabled{background:#9db5e8}
+.done{text-align:center;padding:40px 16px}
+.center{text-align:center;padding:48px 16px;color:#555}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="center">読み込んでいます…</div></div>
+<script>
+// ===== 設定 =====
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbw1TDE3MR0YzNcwYMVBRfl6jDZNxgFRQX9r2cZIeUxmMrXNijJEHFiIdxK5jzMnR_D1/exec';
+const WOFF_ID = 'pxVXDaHfHcqv1hR4FQcOdQ';
+
+// ===== 小さな道具 =====
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opts = (list, sel) => list.map(v => '<option' + (v === sel ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
+const toMin = t => { const p = t.split(':'); return +p[0] * 60 + +p[1]; };
+const hm = m => Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : '');
+let DATA = null, incSeq = 0;
+const ot = { before: 0, after: 0 };
+
+function showMessage(text, isError) {
+  app.innerHTML = '<div class="card"><div class="' + (isError ? 'err' : '') + '">' + esc(text) + '</div></div>'
+    + '<p class="note" style="text-align:center">この画面は閉じてかまいません。</p>';
+}
+
+// 記録先（Googleのプログラム）を呼ぶ。本人確認用に、毎回 WOFF のアクセストークンを付ける。
+async function callApi(api, data) {
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    body: JSON.stringify({ api: api, accessToken: woff.getAccessToken(), data: data || null }),
+  });
+  if (!res.ok) throw new Error('通信に失敗しました（' + res.status + '）');
+  return res.json();
+}
+
+// ===== はじめに：LINE WORKS で本人を確認して、今日の稼働を受け取る =====
+async function start() {
+  try {
+    await woff.init({ woffId: WOFF_ID });
+    if (!woff.isInClient() && !woff.isLoggedIn()) { woff.login(); return; }
+    const r = await callApi('context');
+    if (!r.ok) { showMessage(r.message, true); return; }
+    if (r.done) { showMessage(r.message, false); return; }
+    DATA = r.ctx;
+    render();
+  } catch (e) {
+    showMessage('読み込めませんでした。LINE WORKSのアプリから開き直してください。（' + (e && (e.message || e.code) || e) + '）', true);
+  }
+}
+
+// ===== 画面 =====
+function render() {
+  let h = '<h1>終了報告</h1><div class="sub">' + esc(DATA.name) + '　' + esc(DATA.date) + '　' + esc(DATA.place) + '</div>';
+  if (DATA.showDaily) {
+    const [dh, dm] = DATA.defaultEnd.split(':');
+    const hours = []; for (let i = 6; i <= 23; i++) hours.push(String(i).padStart(2, '0'));
+    const mins = []; for (let i = 0; i < 60; i += 5) mins.push(String(i).padStart(2, '0'));
+    h += '<div class="card"><h2>日報</h2>'
+      + '<label>開始時刻</label><div class="big">' + esc(DATA.startTime) + '</div>'
+      + (DATA.late ? '<div class="warn">9:00より後に開始の打刻があったため、遅刻として打刻の時刻を記録します。</div>' : '<div class="note">開始時刻は9:00で記録します。</div>')
+      + '<label>終了時刻</label><div class="row"><select id="endH">' + opts(hours, dh) + '</select>時<select id="endM">' + opts(mins, dm) + '</select>分</div>'
+      + '<div class="card" style="background:#f7f9ff;margin:12px 0 0"><div>今日の残業：<b id="otToday"></b></div><div>今月の残業（今日を含む）：<b id="otMonth"></b></div><div class="note">勤務時間は9:00〜18:00（12:00〜13:00は休憩）。18:00より後を残業として計算します。</div></div>'
+      + (DATA.showMileage ? '<label>走行距離（km）</label><input id="mileage" inputmode="decimal" placeholder="例：12345">' : '')
+      + '<label>備考</label><textarea id="note"></textarea></div>';
+  }
+  if (DATA.showOvertimeClaim) {
+    h += '<div class="card"><h2>時間外稼働</h2><div class="note">ひまわりに請求する時間外の件数です。実際の終了時刻とは別に申告してください。なければ0のままで大丈夫です。</div>'
+      + counterHtml('before', '18時以前') + counterHtml('after', '18時以降') + '</div>';
+  }
+  if (DATA.showIncentive) {
+    h += '<div class="card"><h2>インセンティブ</h2><div class="toggle"><button type="button" id="incNo" class="on">なし</button><button type="button" id="incYes">あり</button></div><div id="incList"></div><button type="button" class="add" id="incAdd" style="display:none">＋ もう1件追加</button></div>';
+  }
+  h += '<button class="submit" id="send">送信して業務終了</button>';
+  app.innerHTML = h;
+  if (DATA.showDaily) { ['endH', 'endM'].forEach(id => document.getElementById(id).onchange = calcOT); calcOT(); }
+  if (DATA.showOvertimeClaim) {
+    document.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => {
+      const k = b.dataset.ot, d = Number(b.dataset.d);
+      ot[k] = Math.max(0, Math.min(9, ot[k] + d));
+      document.getElementById('ot_' + k).textContent = ot[k];
+    });
+  }
+  if (DATA.showIncentive) {
+    document.getElementById('incNo').onclick = () => setInc(false);
+    document.getElementById('incYes').onclick = () => setInc(true);
+    document.getElementById('incAdd').onclick = addInc;
+  }
+  document.getElementById('send').onclick = send;
+}
+
+function counterHtml(key, label) {
+  return '<label>' + label + '</label><div class="counter">'
+    + '<button type="button" data-ot="' + key + '" data-d="-1">−</button>'
+    + '<span class="num" id="ot_' + key + '">' + ot[key] + '</span><span>件</span>'
+    + '<button type="button" data-ot="' + key + '" data-d="1">＋</button></div>';
+}
+
+function endTime() { return document.getElementById('endH').value + ':' + document.getElementById('endM').value; }
+function calcOT() {
+  const m = Math.max(0, toMin(endTime()) - toMin(DATA.overtimeFrom));
+  document.getElementById('otToday').textContent = hm(m);
+  document.getElementById('otMonth').textContent = hm(m + DATA.monthOvertimeBefore);
+}
+
+function setInc(on) {
+  document.getElementById('incYes').classList.toggle('on', on);
+  document.getElementById('incNo').classList.toggle('on', !on);
+  document.getElementById('incAdd').style.display = on ? '' : 'none';
+  const list = document.getElementById('incList');
+  if (on && !list.children.length) addInc();
+  if (!on) list.innerHTML = '';
+}
+
+function addInc() {
+  const d = document.createElement('div'); d.className = 'inc'; d.dataset.n = ++incSeq;
+  d.innerHTML = '<button type="button" class="del">削除</button><b>インセンティブ</b>'
+    + '<label>種類（必須）</label><select class="kind"><option value="">選択してください</option>' + opts(DATA.hInc.map(x => x.label)) + '</select>'
+    + '<div class="pack"></div>'
+    + '<label>数</label><input class="count" inputmode="numeric" placeholder="1">'
+    + '<label>顧客番号</label><input class="customer" inputmode="numeric">'
+    + '<label>顧客住所１（必須）</label><select class="address1"><option value="">選択してください</option>' + opts(DATA.form.address1) + '</select>'
+    + '<label>顧客住所２（必須）</label><input class="address2">'
+    + '<label>納品日（または工事日、再訪日）</label><input type="date" class="deliveryDate">'
+    + '<label>納品（または再訪、工事）の担当者</label><select class="deliveryStaff"><option value="">選択してください</option>' + opts(DATA.staffNames.concat(['その他、工事業社'])) + '</select>'
+    + '<div class="mobile" style="display:none">'
+    + '<label>現在のキャリア</label><div class="note">トスアップの際はヒアリングお願いします。</div><select class="carrier"><option value="">選択してください</option>' + opts(DATA.form.carrier) + '</select>'
+    + '<label>端末情報</label><div class="note">メーカー、型番の確認をお願いします。ケースマ対応可否を確認したいです。</div><input class="device">'
+    + '<label>乗り換えのタイプ</label><div class="note">タイプDは事前に準備が必要なので確認お願いします。</div><select class="switchType"><option value="">選択してください</option>' + opts(DATA.form.switchType) + '</select>'
+    + '<label>機種変更について</label><select class="modelChange"><option value="">選択してください</option>' + opts(DATA.form.modelChange) + '</select>'
+    + '</div>'
+    + '<label>備考欄</label><div class="note">引き継ぐ先の人に伝えたいことがあれば記入します。</div><textarea class="incNote"></textarea>';
+  d.querySelector('.del').onclick = () => { d.remove(); if (!document.getElementById('incList').children.length) setInc(false); };
+  d.querySelector('.kind').onchange = e => {
+    const def = DATA.hInc.find(x => x.label === e.target.value) || {};
+    d.querySelector('.mobile').style.display = def.mobile ? '' : 'none';
+    d.querySelector('.pack').innerHTML = (def.pack || []).map(k => '<label>' + esc(DATA.pack[k].label) + '（必須）</label><select data-pack="' + k + '"><option value="">選択してください</option>' + opts(Object.keys(DATA.pack[k].options)) + '</select>').join('');
+  };
+  document.getElementById('incList').appendChild(d);
+}
+
+function collect() {
+  const data = { incentives: [], ot: { before: ot.before, after: ot.after } };
+  if (DATA.showDaily) {
+    data.endTime = endTime();
+    data.note = document.getElementById('note').value;
+    const m = document.getElementById('mileage');
+    if (m) { if (!m.value.trim()) throw '走行距離を入力してください。'; data.mileage = m.value.trim(); }
+  }
+  document.querySelectorAll('.inc').forEach((d, i) => {
+    const g = c => (d.querySelector('.' + c) || {}).value || '';
+    const inc = { kind: g('kind'), count: g('count'), customer: g('customer'), address1: g('address1'), address2: g('address2'),
+      deliveryDate: g('deliveryDate'), deliveryStaff: g('deliveryStaff'), carrier: g('carrier'), device: g('device'),
+      switchType: g('switchType'), modelChange: g('modelChange'), note: g('incNote'), pack: {} };
+    const no = (i + 1) + '件目の';
+    if (!inc.kind) throw no + '種類を選んでください。';
+    if (!inc.address1 || !inc.address2.trim()) throw no + '顧客住所を入力してください。';
+    d.querySelectorAll('[data-pack]').forEach(s => { if (!s.value) throw no + 'スマートパックの中身を選んでください。'; inc.pack[s.dataset.pack] = s.value; });
+    data.incentives.push(inc);
+  });
+  return data;
+}
+
+async function send() {
+  let data;
+  try { data = collect(); } catch (e) { alert(e); return; }
+  if (DATA.showOvertimeClaim && (data.ot.before || data.ot.after)) {
+    if (!confirm('時間外：18時以前 ' + data.ot.before + '件、18時以降 ' + data.ot.after + '件 で申告します。よろしいですか？')) return;
+  }
+  const b = document.getElementById('send'); b.disabled = true; b.textContent = '送信しています…';
+  try {
+    const r = await callApi('submit', data);
+    if (!r.ok) throw new Error(r.message);
+    let h = '<div class="done"><h1>お疲れさまでした</h1><p>終了報告を受け付けました。</p>';
+    if (r.result && r.result.isEmp) h += '<div class="card"><div>今日の残業：<b>' + hm(r.result.overtime) + '</b></div><div>今月の残業：<b>' + hm(r.result.monthTotal) + '</b></div></div>';
+    app.innerHTML = h + '<p class="note">この画面は閉じてかまいません。</p></div>';
+  } catch (e) {
+    alert('送信できませんでした：' + (e && e.message || e));
+    b.disabled = false; b.textContent = '送信して業務終了';
+  }
+}
+
+start();
+</script>
+</body>
+</html>
