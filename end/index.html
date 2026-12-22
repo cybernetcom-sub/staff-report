@@ -49,6 +49,8 @@ const opts = (list, sel) => list.map(v => '<option' + (v === sel ? ' selected' :
 const toMin = t => { const p = t.split(':'); return +p[0] * 60 + +p[1]; };
 const hm = m => Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : '');
 let DATA = null, incSeq = 0;
+// Botから届いたリンク（…/end/?t=○○）で開いたときは、その合言葉で本人の報告を開く（WOFFを使わない）
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
 const ot = { before: 0, after: 0 };
 
 function showMessage(text, isError) {
@@ -60,7 +62,9 @@ function showMessage(text, isError) {
 async function callApi(api, data) {
   const res = await fetch(GAS_URL, {
     method: 'POST',
-    body: JSON.stringify({ api: api, accessToken: woff.getAccessToken(), data: data || null }),
+    body: JSON.stringify(TOKEN
+      ? { api: api, token: TOKEN, data: data || null }
+      : { api: api, accessToken: woff.getAccessToken(), data: data || null }),
   });
   if (!res.ok) throw new Error('通信に失敗しました（' + res.status + '）');
   return res.json();
@@ -69,15 +73,17 @@ async function callApi(api, data) {
 // ===== はじめに：LINE WORKS で本人を確認して、今日の稼働を受け取る =====
 async function start() {
   try {
-    await woff.init({ woffId: WOFF_ID });
-    if (!woff.isInClient() && !woff.isLoggedIn()) { woff.login(); return; }
+    if (!TOKEN) {
+      await woff.init({ woffId: WOFF_ID });
+      if (!woff.isInClient() && !woff.isLoggedIn()) { woff.login(); return; }
+    }
     const r = await callApi('context');
     if (!r.ok) { showMessage(r.message, true); return; }
     if (r.done) { showMessage(r.message, false); return; }
     DATA = r.ctx;
     render();
   } catch (e) {
-    showMessage('読み込めませんでした。LINE WORKSのアプリから開き直してください。（' + (e && (e.message || e.code) || e) + '）', true);
+    showMessage((TOKEN ? '読み込めませんでした。電波を確認して、もう一度開いてください。（' : '読み込めませんでした。LINE WORKSのアプリから開き直してください。（') + (e && (e.message || e.code) || e) + '）', true);
   }
 }
 
