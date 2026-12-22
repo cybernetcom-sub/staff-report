@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>三河湾ネットワーク　PC相談会アンケート</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f3f6f8; color: #222; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size: 17px; line-height: 1.6; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px 14px 40px; }
+  header { background: #0b5c8a; color: #fff; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  header h1 { font-size: 19px; margin: 0; }
+  .intro { background: #fff; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .q { background: #fff; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .q.err { outline: 2px solid #c62828; }
+  .q h2 { font-size: 17px; margin: 0 0 10px; font-weight: 600; }
+  .req { color: #c62828; font-size: 13px; margin-left: 4px; }
+  .note { font-size: 14px; color: #555; margin: 8px 0 0; }
+  label.opt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid #d5dde3; border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+  label.opt input { margin-top: 5px; width: 20px; height: 20px; flex: none; }
+  label.opt:has(input:checked) { border-color: #0b5c8a; background: #e8f2f8; }
+  input[type=text], input[type=date], textarea { width: 100%; font-size: 17px; padding: 10px 12px; border: 1px solid #c4ced6; border-radius: 8px; font-family: inherit; }
+  textarea { min-height: 110px; }
+  .msg { color: #c62828; font-size: 15px; margin: 0 0 10px; min-height: 1em; }
+  .btns { display: flex; gap: 10px; margin-top: 6px; }
+  button { flex: 1; font-size: 18px; padding: 14px; border-radius: 10px; border: none; cursor: pointer; font-family: inherit; }
+  .primary { background: #0b5c8a; color: #fff; }
+  .secondary { background: #fff; color: #0b5c8a; border: 1px solid #0b5c8a; flex: 0 0 34%; }
+  button:disabled { opacity: .6; }
+  .done { background: #fff; border-radius: 10px; padding: 32px 18px; text-align: center; }
+  .done p { font-size: 19px; margin: 0 0 24px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1 id="title"></h1></header>
+
+  <!-- 1ページ目 -->
+  <section id="page1">
+    <div class="intro">
+      この度は三河湾ネットワークPC相談会にご来店いただきましてありがとうございました。<br>
+      今後の参考にさせていただきたくアンケートにお答えいただけたら幸いです。
+    </div>
+    <div class="q" data-q="customerNo">
+      <h2>お客様番号<span class="req">必須</span></h2>
+      <input type="text" id="customerNo" inputmode="numeric" autocomplete="off" maxlength="30">
+    </div>
+    <div class="q" data-q="date">
+      <h2>来店日<span class="req">必須</span></h2>
+      <input type="date" id="date">
+    </div>
+    <div class="q" data-q="slot"><h2>ご対応時間<span class="req">必須</span></h2><div id="opt-slot"></div></div>
+    <div class="q" data-q="visit"><h2>PC相談会へのご来店は何度目ですか？<span class="req">必須</span></h2><div id="opt-visit"></div></div>
+    <p class="msg" id="msg1"></p>
+    <div class="btns"><button class="primary" id="next">次へ</button></div>
+  </section>
+
+  <!-- 2ページ目（初めての方／２回以上の方で表示する質問が変わる） -->
+  <section id="page2" hidden>
+    <div class="q" data-q="satisfaction"><h2><span class="no"></span>本日のパソコン相談会はご満足頂けましたか？<span class="req">必須</span></h2><div id="opt-satisfaction"></div></div>
+    <div class="q first-only" data-q="days"><h2><span class="no"></span>現在土曜日に開催しておりますが、他の曜日の希望がありましたか？<span class="req">必須</span></h2><div id="opt-days"></div></div>
+    <div class="q first-only" data-q="kota"><h2><span class="no"></span>現在蒲郡店のみで開催していますが、幸田店開催を希望されますか？<span class="req">必須</span></h2><div id="opt-kota"></div></div>
+    <div class="q" data-q="carrier"><h2><span class="no"></span>携帯電話（スマートフォン）はどちらを契約されていますか？<span class="req">必須</span></h2><div id="opt-carrier"></div></div>
+    <div class="q" data-q="mobileFee"><h2><span class="no"></span>携帯電話（スマートフォン）の月々の料金は満足ですか？<span class="req">必須</span></h2><div id="opt-mobileFee"></div></div>
+    <div class="q" data-q="cableSmaho"><h2><span class="no"></span>三河湾ネットワークの携帯電話サービス（ケーブルスマホ）についてどう思いますか？<span class="req">必須</span></h2><div id="opt-cableSmaho"></div></div>
+    <div class="q" data-q="fixedLine"><h2><span class="no"></span>現在のご自宅の固定回線（テレビ、電話、インターネット）についてお伺いします。<span class="req">必須</span></h2><div id="opt-fixedLine"></div></div>
+    <div class="q" data-q="contact">
+      <h2><span class="no"></span>携帯電話（スマートフォン）や固定回線に関してお得になりそうな情報があったらお電話等でご案内を差し上げてもよろしいでしょうか？<span class="req">必須</span></h2>
+      <div id="opt-contact"></div>
+      <p class="note">※必ずしもご連絡を差し上げることをお約束するものではありません。</p>
+    </div>
+    <div class="q" data-q="comment">
+      <h2><span class="no"></span>その他何かご意見がありましたらお聞かせください。</h2>
+      <textarea id="comment" maxlength="2000"></textarea>
+    </div>
+    <p class="msg" id="msg2"></p>
+    <div class="btns">
+      <button class="secondary" id="back">戻る</button>
+      <button class="primary" id="send">送信する</button>
+    </div>
+  </section>
+
+  <!-- 送信後 -->
+  <section id="page3" hidden>
+    <div class="done">
+      <p id="doneText">アンケートにご協力ありがとうございました。</p>
+      <div class="btns"><button class="primary" id="close">閉じる</button></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // ▼ GASのデプロイ画面に出る「…/exec」のURLをここに貼る
+  const POST_URL = 'https://script.google.com/macros/s/AKfycbyECFW8Y6VDg_vjbbIGbQvpERGQc8DWEmTIGS2v1sikE3bZ0cNGg-tahJe1Q6RTXiEh3g/exec';
+
+  // 選択肢（GASの コード.gs の CONFIG と同じ内容にすること）
+  const CFG = {
+    "PAGE_TITLE": "三河湾ネットワーク　PC相談会アンケート",
+    "SLOTS": [
+      "9:10〜",
+      "10:10〜",
+      "11:10〜",
+      "13:10〜",
+      "14:10〜",
+      "15:10〜",
+      "16:10〜"
+    ],
+    "VISIT": [
+      "初めて",
+      "２回以上"
+    ],
+    "SATISFACTION": [
+      "大変満足",
+      "満足",
+      "普通",
+      "不満",
+      "大変不満"
+    ],
+    "DAYS": [
+      "特に希望はない",
+      "土曜と日曜開催があるといい",
+      "平日も含めて曜日はいつでも大丈夫"
+    ],
+    "KOTA": [
+      "特にない",
+      "幸田店が近いのでそちらでも開催があると嬉しい"
+    ],
+    "CARRIER_CABLE": "三河湾ネットワーク（ケーブルスマホ）で契約している",
+    "CARRIERS": [
+      "三河湾ネットワーク（ケーブルスマホ）で契約している",
+      "au、UQモバイル、POVO",
+      "ソフトバンク、Y!モバイル、LINEMO",
+      "ドコモ、ahamo",
+      "楽天モバイル",
+      "イオンモバイル",
+      "その他の回線"
+    ],
+    "MOBILE_FEE": [
+      "満足している",
+      "高いと思っている",
+      "特に気にしていない",
+      "よくわからない"
+    ],
+    "CABLE_SMAHO": [
+      "乗り換えたら安くなるなら考えたい",
+      "満足していないが変更が面倒",
+      "特に今は乗り換えなどを検討していない"
+    ],
+    "FIXED_LINE": [
+      "三河湾ネットワークの回線を使っているが、月々の利用料は満足している。",
+      "他社の回線を使っているが、月々の利用料は満足している。",
+      "特に気にしていない。",
+      "三河湾ネットワークの回線を使っているが、月々の利用料が高いと思っている。",
+      "他社の回線を使っているが、月々の利用料が高いと思っている。"
+    ],
+    "CONTACT": [
+      "一度聞いてみたい。",
+      "不要です。"
+    ]
+  };
+  const $ = function (id) { return document.getElementById(id); };
+
+  $('title').textContent = CFG.PAGE_TITLE;
+
+  // 選択肢を作る
+  const LISTS = {
+    slot: CFG.SLOTS, visit: CFG.VISIT, satisfaction: CFG.SATISFACTION, days: CFG.DAYS, kota: CFG.KOTA,
+    carrier: CFG.CARRIERS, mobileFee: CFG.MOBILE_FEE, cableSmaho: CFG.CABLE_SMAHO,
+    fixedLine: CFG.FIXED_LINE, contact: CFG.CONTACT
+  };
+  Object.keys(LISTS).forEach(function (name) {
+    const box = $('opt-' + name);
+    LISTS[name].forEach(function (v) {
+      const l = document.createElement('label');
+      l.className = 'opt';
+      const i = document.createElement('input');
+      i.type = 'radio'; i.name = name; i.value = v;
+      const s = document.createElement('span');
+      s.textContent = v;
+      l.appendChild(i); l.appendChild(s);
+      box.appendChild(l);
+    });
+  });
+
+  const val = function (name) {
+    const c = document.querySelector('input[name="' + name + '"]:checked');
+    return c ? c.value : '';
+  };
+  const isFirst = function () { return val('visit') === CFG.VISIT[0]; };
+  const isCable = function () { return val('carrier') === CFG.CARRIER_CABLE; };
+
+  // 表示する質問を切り替えて、番号を振り直す
+  function refresh() {
+    document.querySelectorAll('.first-only').forEach(function (el) { el.hidden = !isFirst(); });
+    document.querySelector('[data-q="cableSmaho"]').hidden = isCable();
+    let n = 1;
+    document.querySelectorAll('#page2 .q').forEach(function (el) {
+      if (!el.hidden) el.querySelector('.no').textContent = (n++) + '、';
+    });
+  }
+  document.addEventListener('change', function (e) {
+    if (e.target.name === 'carrier') refresh();
+    const q = e.target.closest('.q');
+    if (q) q.classList.remove('err');
+  });
+
+  function check(names, msgId) {
+    let firstErr = null;
+    names.forEach(function (name) {
+      const el = document.querySelector('[data-q="' + name + '"]');
+      if (el.hidden) return;
+      const ok = (name === 'customerNo' || name === 'date') ? $(name).value.trim() !== '' : val(name) !== '';
+      el.classList.toggle('err', !ok);
+      if (!ok && !firstErr) firstErr = el;
+    });
+    $(msgId).textContent = firstErr ? '未回答の項目があります。赤枠の項目をご確認ください。' : '';
+    if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return !firstErr;
+  }
+
+  function show(id) {
+    ['page1', 'page2', 'page3'].forEach(function (p) { $(p).hidden = p !== id; });
+    window.scrollTo(0, 0);
+  }
+
+  $('next').onclick = function () {
+    if (!check(['customerNo', 'date', 'slot', 'visit'], 'msg1')) return;
+    refresh();
+    show('page2');
+  };
+  $('back').onclick = function () { show('page1'); };
+
+  $('send').onclick = function () {
+    if (!check(['satisfaction', 'days', 'kota', 'carrier', 'mobileFee', 'cableSmaho', 'fixedLine', 'contact'], 'msg2')) return;
+    const btn = $('send');
+    btn.disabled = true; btn.textContent = '送信中…';
+    const data = {
+      customerNo: $('customerNo').value, date: $('date').value, slot: val('slot'), visit: val('visit'),
+      satisfaction: val('satisfaction'), days: val('days'), kota: val('kota'), carrier: val('carrier'),
+      mobileFee: val('mobileFee'), cableSmaho: val('cableSmaho'), fixedLine: val('fixedLine'),
+      contact: val('contact'), comment: $('comment').value
+    };
+    const fail = function (m) {
+      btn.disabled = false; btn.textContent = '送信する';
+      $('msg2').textContent = '送信できませんでした：' + m;
+    };
+    // ログイン情報を付けずにPOST（複数アカウントでログイン中でも動くように）
+    fetch(POST_URL, { method: 'POST', body: JSON.stringify(data), credentials: 'omit' })
+      .then(function (r) { return r.json(); })
+      .then(function (res) { if (res.ok) show('page3'); else fail(res.error); })
+      .catch(function () { fail('通信エラーです。電波の良い場所でもう一度お試しください。'); });
+  };
+
+  // 閉じる：ブラウザが許可しない場合はメッセージに切り替える
+  $('close').onclick = function () {
+    try { window.top.close(); } catch (e) {}
+    try { window.close(); } catch (e) {}
+    setTimeout(function () {
+      $('doneText').innerHTML = 'アンケートにご協力ありがとうございました。<br>このページはこのまま閉じていただいて大丈夫です。';
+      $('close').hidden = true;
+    }, 300);
+  };
+
+  // 来店日は今日より先を選べないようにする
+  const t = new Date();
+  $('date').max = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+</script>
+</body>
+</html>
