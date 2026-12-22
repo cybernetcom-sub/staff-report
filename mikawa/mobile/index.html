@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>三河湾ネットワーク　モバイル納品　日報</title>
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f2f2f0;color:#222;font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;font-size:17px;line-height:1.6}
+  .scr{background:#fff;max-width:720px;margin:16px auto;border:1px solid #ddd;border-radius:12px;padding:20px 24px}
+  h1{font-size:20px;font-weight:600;margin:0 0 16px}
+  .f{margin-bottom:18px}
+  .t{display:block;font-size:15px;color:#555;margin-bottom:6px}
+  .req{color:#c62828;font-size:13px;margin-left:6px}
+  .err{color:#c62828;font-size:14px;margin-top:4px;min-height:0}
+  input[type=date],input[type=time],input[type=text],select,textarea{font:inherit;font-size:17px;padding:8px 10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#222;min-height:46px}
+  select,input[type=text],textarea{width:100%}
+  textarea{min-height:100px}
+  select:disabled{background:#eee;color:#888}
+  .row{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .row>div{flex:1;min-width:200px}
+  .ck{display:flex;gap:12px;align-items:center;padding:8px 0}
+  .ck input{width:26px;height:26px;flex:none}
+  .ck label{flex:1}
+  button{font:inherit;font-size:17px;min-height:48px;padding:8px 18px;border-radius:8px;border:1px solid #888;background:#fff;color:#222}
+  button.main{background:#1f5fa8;border-color:#1f5fa8;color:#fff;flex:1}
+  button:disabled{background:#ccc;border-color:#ccc;color:#fff}
+  .warn{background:#fff4d6;color:#7a5200;border-radius:8px;padding:10px 12px;font-size:15px;margin-top:8px}
+  table.kv{width:100%;border-collapse:collapse;margin-bottom:12px}
+  table.kv td{padding:8px 4px;border-bottom:1px solid #e3e3e3;vertical-align:top}
+  table.kv td:first-child{color:#666;width:36%}
+  canvas.sig{display:block;width:100%;height:260px;border:2px dashed #999;border-radius:8px;background:#fff;touch-action:none}
+  .hint{font-size:13px;color:#888;margin-top:4px}
+  .hide{display:none!important}
+  @media (max-width:600px){.scr{margin:0;border-radius:0;border:none;padding:16px}canvas.sig{height:200px}}
+</style>
+</head>
+<body>
+
+<div id="loading" style="text-align:center;padding:60px 16px;color:#666;font-size:17px">読み込んでいます…</div>
+<div id="s1" class="scr hide">
+  <h1 id="title"></h1>
+  <div class="f"><label class="t" for="d">日にち<span class="req">必須</span></label><input type="date" id="d"><div class="err" id="e-d"></div></div>
+  <div class="f row">
+    <div><label class="t" for="st">開始時間<span class="req">必須</span></label><input type="time" id="st"></div>
+    <div><label class="t" for="et">終了時間<span class="req">必須</span></label><div class="row" style="flex-wrap:nowrap"><input type="time" id="et"><button type="button" id="now">現在の時間</button></div></div>
+  </div>
+  <div class="err" id="e-tm" style="margin:-10px 0 14px"></div>
+  <div class="f"><label class="t" for="staff">スタッフ<span class="req">必須</span></label><select id="staff"></select>
+    <div id="otherbox" class="hide" style="margin-top:8px"><input type="text" id="other" placeholder="スタッフ名を入力"></div>
+    <div class="err" id="e-staff"></div></div>
+  <div class="f"><span class="t">稼働状況<span class="req">1つ以上</span></span><div id="slots"></div><div class="err" id="e-slot"></div></div>
+  <div class="f"><label class="t" for="late">本日は遅刻等で業務に支障をきたしている<span class="req">必須</span></label>
+    <select id="late"><option>なし</option><option>あり</option></select>
+    <div class="warn hide" id="latewarn">遅刻等の理由と、それ故に対応できなかった件数を備考欄に入力してください。</div></div>
+  <div class="f hide" id="storebox"><label class="t" for="store">店舗</label><select id="store"></select>
+    <div id="storeotherbox" class="hide" style="margin-top:8px"><input type="text" id="storeother" placeholder="店舗名を入力"></div>
+    <div class="err" id="e-store"></div></div>
+  <div class="f"><label class="t" for="note">備考欄</label><textarea id="note"></textarea><div class="err" id="e-note"></div></div>
+  <div class="f"><label class="t" for="inc">インセンティブ（獲得・トスアップ）<span class="req">必須</span></label>
+    <select id="inc"><option>なし</option><option>あり</option></select>
+    <div id="inclist" class="hide"></div>
+    <button type="button" id="incadd" class="hide" style="margin-top:10px">＋ もう1件追加</button>
+    <div class="hint">会社への報告です。三河湾ネットワーク様のサイン画面・日報PDFには載りません。</div>
+    <div class="err" id="e-inc"></div></div>
+  <button type="button" class="main" id="next1" style="width:100%">次へ</button>
+</div>
+
+<div id="s2" class="scr hide">
+  <h1>入力内容の確認</h1>
+  <table class="kv" id="sum2"></table>
+  <div id="checks"></div>
+  <p style="font-size:15px;color:#666;margin:12px 0 8px" id="checknote"></p>
+  <div class="row" style="flex-wrap:nowrap"><button type="button" id="back2">戻る</button><button type="button" class="main" id="next2" disabled>サイン入力へ</button></div>
+</div>
+
+<div id="s3" class="scr hide">
+  <h1>日報の確認とサイン</h1>
+  <table class="kv" id="sum3"></table>
+  <div class="t" id="siglabel" style="margin-top:16px"></div>
+  <canvas class="sig" id="cv"></canvas>
+  <div class="err" id="e-sig"></div>
+  <div class="row" style="margin-top:14px;flex-wrap:nowrap"><button type="button" id="back3">戻る</button><button type="button" id="clr">書き直す</button><button type="button" class="main" id="fin">終了する</button></div>
+</div>
+
+<div id="s4" class="scr hide" style="text-align:center;padding:40px 24px">
+  <div style="font-size:22px;font-weight:600;margin-bottom:10px">お疲れ様でした。</div>
+  <p style="font-size:14px;color:#666" id="pdfname"></p>
+  <a id="tomenu" class="hide" target="_top" style="display:inline-block;text-decoration:none;font-size:17px;line-height:30px;padding:8px 24px;border-radius:8px;border:1px solid #888;background:#fff;color:#222">閉じる</a>
+  <button type="button" id="close">閉じる</button>
+</div>
+
+<script>
+// ===== GitHub に置いた日報ページ =====
+// 画面はここ（GitHub Pages）、記録とPDF作りは Google Apps Script の受け口が受け持つ。
+const API_URL = 'https://script.google.com/macros/s/AKfycbzZ1OZEjYhy5PNam4yW_QloTG0LOvKPDpK4cgshm7EyoeplGaDOu72vb1RodpUnlbaK/exec';   // この日報の受け口（Google Apps Script の …/exec）
+const CFG_KEY = 'mikawa-cfg:' + location.pathname;  // 設定の控え（電波が悪いとき用）
+
+// Google のページで使っていた google.script.* の代わり
+window.google = { script: {
+  history: {
+    push: s => history.pushState(s, ''),
+    replace: s => history.replaceState(s, ''),
+    setChangeHandler: fn => addEventListener('popstate', e => fn({ state: e.state })),
+  },
+} };
+Object.defineProperty(window.google.script, 'run', { get() {
+  let ok = null, ng = null;
+  const r = {
+    withSuccessHandler(f) { ok = f; return r; },
+    withFailureHandler(f) { ng = f; return r; },
+    submitReport(p) { callApi('submit', p).then(res => ok && ok(res), err => ng && ng(err)); },
+  };
+  return r;
+} });
+
+async function callApi(api, data) {
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API_URL)) throw new Error('受け口のURLが設定されていません');
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ api: api, data: data || null }) });
+  if (!res.ok) throw new Error('通信に失敗しました（' + res.status + '）');
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.message || '受け付けられませんでした');
+  return j.result;
+}
+
+// 設定（スタッフ・枠など）を受け取ってから画面を動かす。受け取れないときは前回の控えを使う
+(async () => {
+  let cfg = null;
+  try {
+    cfg = await callApi('config');
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  } catch (e) {
+    try { cfg = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e2) {}
+  }
+  document.getElementById('loading').remove();
+  if (!cfg) {
+    document.getElementById('s1').innerHTML = '<h1>三河湾ネットワーク　モバイル納品　日報</h1><p>読み込めませんでした。電波を確認して、ページを開き直してください。</p>';
+    document.getElementById('s1').classList.remove('hide');
+    return;
+  }
+  window.__CFG = cfg;
+  document.getElementById('s1').classList.remove('hide');
+  const s = document.createElement('script');
+  s.textContent = document.getElementById('main').textContent;
+  document.body.appendChild(s);
+})();
+</script>
+<script type="text/plain" id="main">
+// ▼メニューページ（同じサイトの1つ上）
+const MENU_URL = '../';
+
+const CFG = window.__CFG;
+const $ = id => document.getElementById(id);
+if (MENU_URL) {
+  $('tomenu').href = MENU_URL;
+  $('tomenu').classList.remove('hide');
+  $('close').classList.add('hide');
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opts = list => list.map(v => '<option>' + esc(v) + '</option>').join('');
+
+$('title').textContent = CFG.TITLE;
+$('siglabel').textContent = CFG.SIGN_LABEL;
+$('staff').innerHTML = '<option value="">選択してください</option>' + opts(CFG.STAFF);
+const NUM = '①②③④⑤⑥';
+$('checknote').textContent = 'チェック①〜' + NUM[CFG.CHECKS.length - 1] + 'がチェックが入っていないと先に進めません。';
+if (CFG.STORES.length) { $('storebox').classList.remove('hide'); $('store').innerHTML = opts(CFG.STORES); }
+$('store').onchange = () => $('storeotherbox').classList.toggle('hide', $('store').value !== 'その他');
+$('slots').innerHTML = CFG.SLOTS.map((s, i) => '<div class="ck"><input type="checkbox" class="sl" id="sl' + i + '" value="' + esc(s) + '"><label for="sl' + i + '">' + esc(s) + '</label></div>').join('')
+  + (CFG.ZERO_SLOT ? '<div class="ck" style="border-top:1px solid #e3e3e3;margin-top:4px"><input type="checkbox" id="zero"><label for="zero">' + esc(CFG.ZERO_SLOT) + '</label></div>' : '');
+if (CFG.ZERO_SLOT) {
+  $('zero').addEventListener('change', () => { if ($('zero').checked) document.querySelectorAll('.sl').forEach(c => c.checked = false); });
+  document.querySelectorAll('.sl').forEach(c => c.addEventListener('change', () => { if (c.checked) $('zero').checked = false; }));
+}
+const zeroOn = () => !!(CFG.ZERO_SLOT && $('zero').checked);
+$('checks').innerHTML = CFG.CHECKS.map((s, i) => '<div class="ck"><input type="checkbox" class="c4" id="c' + i + '"><label for="c' + i + '">' + esc(s) + '</label></div>').join('');
+
+const pad = n => String(n).padStart(2, '0');
+function today() { const n = new Date(); return n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()); }
+$('d').value = today();
+$('et').value = CFG.DEFAULT_END || '';  // 終了時間の初期値
+$('now').onclick = () => { const n = new Date(); $('et').value = pad(n.getHours()) + ':' + pad(n.getMinutes()); clearErr(); };
+$('late').onchange = () => $('latewarn').classList.toggle('hide', $('late').value !== 'あり');
+$('staff').onchange = () => $('otherbox').classList.toggle('hide', $('staff').value !== 'その他');
+function clearErr() { document.querySelectorAll('.err').forEach(e => e.textContent = ''); }
+document.querySelectorAll('input,select,textarea').forEach(el => { el.addEventListener('input', clearErr); el.addEventListener('change', clearErr); });
+
+/* ▼インセンティブ（会社への報告。サイン画面・PDFには載せない） */
+function incItem() {
+  const d = document.createElement('div');
+  d.className = 'incitem';
+  d.style.cssText = 'border:1px dashed #bbb;border-radius:8px;padding:10px 12px;margin-top:10px';
+  d.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b class="incno"></b><button type="button" class="incdel" style="min-height:36px;padding:4px 12px">削除</button></div>'
+    + '<label class="t">顧客番号</label><input type="text" class="inccust" inputmode="numeric">'
+    + '<label class="t" style="margin-top:8px">住所</label><input type="text" class="incaddr">'
+    + '<label class="t" style="margin-top:8px">内容<span class="req">必須</span></label><textarea class="incbody" placeholder="獲得・トスアップの内容（サービス名など）"></textarea>';
+  d.querySelector('.incdel').onclick = () => {
+    d.remove(); incNumber();
+    if (!document.querySelectorAll('.incitem').length) { $('inc').value = 'なし'; $('inc').onchange(); }
+  };
+  d.querySelectorAll('input,textarea').forEach(el => el.addEventListener('input', clearErr));
+  $('inclist').appendChild(d); incNumber();
+}
+function incNumber() { document.querySelectorAll('.incitem .incno').forEach((b, i) => b.textContent = (i + 1) + '件目'); }
+$('inc').onchange = () => {
+  const on = $('inc').value === 'あり';
+  $('inclist').classList.toggle('hide', !on); $('incadd').classList.toggle('hide', !on);
+  if (on && !document.querySelectorAll('.incitem').length) incItem();
+  if (!on) $('inclist').innerHTML = '';
+};
+$('incadd').onclick = incItem;
+function collectInc() {
+  if ($('inc').value !== 'あり') return [];
+  return [...document.querySelectorAll('.incitem')].map(d => ({
+    customer: d.querySelector('.inccust').value.trim(), address: d.querySelector('.incaddr').value.trim(), content: d.querySelector('.incbody').value.trim()
+  }));
+}
+function checkInc() {
+  const bad = collectInc().findIndex(x => !x.content);
+  if (bad >= 0) { $('e-inc').textContent = (bad + 1) + '件目の内容を入力してください'; return false; }
+  return true;
+}
+function incSummary() { const n = collectInc().length; return n ? n + '件（会社への報告。サイン画面には載りません）' : 'なし'; }
+function resetInc() { $('inc').value = 'なし'; $('inc').onchange(); }
+
+function show(n) { ['s1','s2','s3','s4'].forEach((s, i) => $(s).classList.toggle('hide', i !== n - 1)); window.scrollTo(0, 0); }
+
+/* ▼画面の履歴（ブラウザの「戻る」で1つ前の画面に戻るため） */
+let cur = { s: 1, i: 0 };    // 今の画面と履歴の位置
+let sending = false;          // 送信中
+let done = false;             // 送信完了（お疲れ様画面）
+let sigKey = '';              // サインしたときの内容（内容が変わったらサインし直し）
+function nav(n, mode) {
+  if (mode === 'push') { cur = { s: n, i: cur.i + 1 }; google.script.history.push(cur); }
+  else if (mode === 'replace') { cur = { s: n, i: cur.i }; google.script.history.replace(cur); }
+}
+// 日報ページから抜けてメニューへ戻る（抜けられなかったときは fallback を実行）
+function leave(i, fallback) {
+  window.history.go(-(i + 1));
+  setTimeout(() => { if (fallback) fallback(); }, 800);
+}
+google.script.history.replace(cur);
+google.script.history.setChangeHandler(e => {
+  const st = (e && e.state && e.state.s) ? e.state : { s: 1, i: 0 };
+  if (sending) {
+    if (confirm('送信中です。このまま離れますか？')) {
+      leave(st.i, () => { cur = { s: 3, i: st.i }; nav(3, 'push'); });
+    } else {
+      cur = { s: 3, i: st.i }; nav(3, 'push');   // 送信中の画面にとどまる
+    }
+    return;
+  }
+  if (done) { leave(st.i, () => $('close').onclick()); return; }  // 送信後はサイン画面に戻さない
+  cur = { s: st.s, i: st.i };
+  if (st.s === 2) { if (!toStep2(null)) { show(1); nav(1, 'replace'); } }
+  else if (st.s === 3) {
+    if (!toStep2(null)) { show(1); nav(1, 'replace'); }
+    else if (!toStep3(null)) nav(2, 'replace');
+  }
+  else { show(1); if (st.s !== 1) nav(1, 'replace'); }
+});
+// ブラウザを閉じる・別ページへ移るとき（送信中だけ確認を出す）
+window.addEventListener('beforeunload', e => {
+  if (!sending) return;
+  e.preventDefault(); e.returnValue = '送信中です。このまま離れますか？'; return e.returnValue;
+});
+
+function staffName() { return $('staff').value === 'その他' ? $('other').value.trim() : $('staff').value; }
+function storeName() { return $('store').value === 'その他' ? $('storeother').value.trim() : $('store').value; }
+function collect() {
+  const slots = zeroOn() ? [] : [...document.querySelectorAll('.sl:checked')].map(c => c.value);
+  const p = $('d').value.split('-');
+  return {
+    date: $('d').value, start: $('st').value, end: $('et').value,
+    staff: $('staff').value, otherName: $('other').value.trim(),
+    store: $('store').value, storeOther: $('storeother').value.trim(),
+    slots, zero: zeroOn(), late: $('late').value, note: $('note').value.trim(),
+    dateJa: p[0] + '年' + p[1] + '月' + p[2] + '日',
+    count: zeroOn() ? 0 : slots.length
+  };
+}
+const table = rows => rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]).replace(/\n/g, '<br>') + '</td></tr>').join('');
+
+function toStep2(mode) {
+  clearErr();
+  let ok = true;
+  if (!$('d').value) { $('e-d').textContent = '日にちを入力してください'; ok = false; }
+  if (!$('st').value || !$('et').value) { $('e-tm').textContent = '開始時間と終了時間を入力してください'; ok = false; }
+  if (!$('staff').value) { $('e-staff').textContent = 'スタッフを選んでください'; ok = false; }
+  else if ($('staff').value === 'その他' && !$('other').value.trim()) { $('e-staff').textContent = 'スタッフ名を入力してください'; ok = false; }
+  if (CFG.STORES.length && $('store').value === 'その他' && !$('storeother').value.trim()) { $('e-store').textContent = '店舗名を入力してください'; ok = false; }
+  if (!document.querySelectorAll('.sl:checked').length && !zeroOn()) { $('e-slot').textContent = '稼働状況を1つ以上チェックしてください'; ok = false; }
+  if ($('late').value === 'あり' && !$('note').value.trim()) { $('e-note').textContent = '遅刻等ありの場合は備考欄の入力が必要です'; ok = false; }
+  if (!checkInc()) ok = false;
+  if (!ok) { const e = [...document.querySelectorAll('.err')].find(x => x.textContent); if (e) e.scrollIntoView({ block: 'center' }); return false; }
+  const D = collect();
+  const rows2 = [['日にち', D.dateJa], ['時間', D.start + '〜' + D.end], ['スタッフ', staffName()]];
+  if (CFG.STORES.length) rows2.push(['店舗', storeName()]);
+  rows2.push(['稼働数', D.count + '件'], ['遅刻等', D.late], ['備考', D.note || 'なし']);
+  $('sum2').innerHTML = table(rows2);
+  $('sum2').innerHTML += table([['インセンティブ', incSummary()]]);
+  show(2);
+  nav(2, mode);
+  return true;
+}
+$('next1').onclick = () => toStep2('push');
+
+document.querySelectorAll('.c4').forEach(c => c.onchange = () => {
+  $('next2').disabled = [...document.querySelectorAll('.c4')].some(x => !x.checked);
+});
+$('back2').onclick = () => { show(1); nav(1, 'replace'); };
+$('back3').onclick = () => { show(2); nav(2, 'replace'); };
+
+/* サイン欄 */
+const cv = $('cv'); let ctx, drawn = false, drawing = false;
+function setupCanvas(keep) {
+  const prev = keep && drawn ? cv.toDataURL('image/png') : null;
+  const r = cv.getBoundingClientRect(), dp = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * dp); cv.height = Math.round(r.height * dp);
+  ctx = cv.getContext('2d');
+  ctx.setTransform(dp, 0, 0, dp, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, r.width, r.height);
+  ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000';
+  if (prev) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, r.width, r.height); img.src = prev; }
+  else drawn = false;
+}
+const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+cv.addEventListener('pointerdown', e => { e.preventDefault(); drawing = true; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); $('e-sig').textContent = ''; });
+cv.addEventListener('pointermove', e => { if (!drawing) return; e.preventDefault(); const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); drawn = true; });
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => drawing = false));
+let lastW = 0;
+window.addEventListener('resize', () => { if ($('s3').classList.contains('hide')) return; const w = cv.getBoundingClientRect().width; if (w !== lastW) { lastW = w; setupCanvas(true); } });
+
+function toStep3(mode) {
+  if ([...document.querySelectorAll('.c4')].some(x => !x.checked)) { show(2); return false; }
+  const D = collect();
+  const rows3 = [['日にち', D.dateJa], ['本日の担当者', staffName()]];
+  if (CFG.STORES.length) rows3.push(['店舗', storeName()]);
+  rows3.push(['本日の稼働数', D.count + '件'], ['備考欄', D.note || 'なし'], ['チェック確認', CFG.CHECK_SUMMARY]);
+  $('sum3').innerHTML = table(rows3);
+  show(3);
+  const key = $('sum3').innerHTML;
+  if (drawn && key === sigKey) setupCanvas(true);
+  else {
+    const changed = drawn && sigKey && key !== sigKey;
+    setupCanvas(false);
+    if (changed) $('e-sig').textContent = '入力内容が変わったため、もう一度サインをお願いします';
+  }
+  sigKey = key; lastW = cv.getBoundingClientRect().width;
+  nav(3, mode);
+  return true;
+}
+$('next2').onclick = () => toStep3('push');
+$('clr').onclick = () => setupCanvas(false);
+
+$('fin').onclick = () => {
+  if (!drawn) { $('e-sig').textContent = 'サインを入力してください'; return; }
+  const D = collect();
+  const payload = {
+    date: D.date, start: D.start, end: D.end, staff: D.staff, otherName: D.otherName,
+    store: D.store, storeOther: D.storeOther, slots: D.slots, zero: D.zero, late: D.late, note: D.note,
+    checks: [...document.querySelectorAll('.c4')].map(c => c.checked),
+    incentives: collectInc(),
+    signature: cv.toDataURL('image/png')
+  };
+  sendReport(payload);
+};
+
+function sendReport(payload) {
+  const btns = ['fin', 'clr', 'back3'].map($);
+  const unlock = () => { sending = false; btns.forEach(b => b.disabled = false); $('fin').textContent = '終了する'; };
+  btns.forEach(b => b.disabled = true);
+  $('fin').textContent = '送信中…';
+  sending = true;
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res && res.needConfirm) {
+        // 同じ日・同じスタッフの日報がすでにある → 上書きするか聞く
+        unlock();
+        const msg = res.dateJa + '・担当' + res.staffName + 'の日報は、すでに提出されています'
+          + (res.submittedAt ? '（' + res.submittedAt + ' 提出）' : '') + '。\n\n上書きしますか？\n'
+          + '（上書きの場合、LINE WORKSへの「業務終了」は送りません）';
+        if (confirm(msg)) sendReport(Object.assign({}, payload, { overwrite: true }));
+        else $('e-sig').textContent = '上書きしませんでした。内容を確認してください。';
+        return;
+      }
+      $('pdfname').textContent = (res.overwritten ? '上書きしました：' : '保存しました：') + res.fileName;
+      unlock(); done = true;
+      show(4); nav(4, 'replace');
+    })
+    .withFailureHandler(err => {
+      unlock();
+      $('e-sig').textContent = '送信できませんでした。電波を確認して、もう一度「終了する」を押してください。（' + (err && err.message ? err.message : err) + '）';
+    })
+    .submitReport(payload);
+}
+
+$('close').onclick = () => {
+  ['st', 'et', 'other', 'storeother', 'note'].forEach(id => $(id).value = '');
+  $('d').value = today(); $('staff').value = ''; $('late').value = 'なし';
+  if (CFG.STORES.length) $('store').value = CFG.STORES[0];
+  $('staff').onchange(); $('store').onchange(); $('late').onchange();
+  document.querySelectorAll('.sl,.c4').forEach(c => c.checked = false);
+  if (CFG.ZERO_SLOT) $('zero').checked = false;
+  $('next2').disabled = true;
+  $('et').value = CFG.DEFAULT_END || ''; resetInc();
+  done = false; sigKey = ''; setupCanvas(false);
+  show(1); nav(1, 'push');
+};
+</script>
+</body>
+</html>
