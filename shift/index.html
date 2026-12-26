@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>シフトをカレンダーに登録</title>
+<style>
+body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;max-width:480px;margin:0 auto;padding:24px 16px;color:#222;background:#fff;line-height:1.7}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:28px 0 4px}
+input,button,a.b{font-size:16px;width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid #888;background:#fff;color:#222}
+button,a.b{display:block;text-align:center;text-decoration:none;background:#1a5fb4;border-color:#1a5fb4;color:#fff;margin-top:8px;cursor:pointer}
+p{margin:4px 0}ul,ol{margin:4px 0;padding-left:24px}.n{font-size:14px;color:#555}.hide{display:none}#e{color:#a51d2d}
+</style></head><body>
+<h1>シフトをカレンダーに登録</h1>
+<p id="w" aria-live="polite">読み込んでいます…</p>
+<p id="e" class="hide" role="alert"></p>
+<div id="s" class="hide">
+<h2>iPhone、Macのカレンダー</h2>
+<a class="b" id="a" href="#">カレンダーに登録</a>
+<p class="n">確認の画面が出たら、追加を押してください。何も起きないときは、このページをSafariで開き直してください。</p>
+<h2>Google、Outlook、LINE WORKS</h2>
+<ol class="n"><li>パソコンでこのページを開き、下のURLをコピーします。</li><li>カレンダーの、URLで追加する欄に貼り付けます。</li></ol>
+<input id="u" readonly aria-label="登録用のURL"><button id="c" type="button">URLをコピー</button>
+<p class="n" id="m" aria-live="polite"></p>
+<h2>これからの予定</h2>
+<ul id="l"></ul>
+<p class="n">登録は最初の1回だけです。変更は自動で反映されますが、時間がかかることがあります。このページのリンクは、ほかの人に教えないでください。</p>
+</div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwChHMGbF_jFAHmVrl-monHS2iv9PB-3SK-9u7cdZtImnKSLjdp0zIziBXq_o10dTfziw/exec';
+const $ = i => document.getElementById(i);
+const fail = t => { $('w').classList.add('hide'); $('e').textContent = t; $('e').classList.remove('hide'); };
+const text = s => s.replace(/\\n/gi, ' ').replace(/\\([\\;,])/g, '$1');
+async function load() {
+  const t = location.hash.slice(1);
+  if (!/^[0-9a-f]{48}$/.test(t)) return fail('リンクが正しくありません。送られてきたリンクを、そのまま開いてください。');
+  const url = API + '?t=' + t;
+  let ics = '';
+  try {
+    const r = await fetch(url, { credentials: 'omit' });
+    if (!r.ok) throw 0;
+    ics = (await r.text()).replace(/\r?\n[ \t]/g, '');
+  } catch (e) { return fail('読み込めませんでした。電波の良いところで、もう一度開いてください。'); }
+  if (!ics.startsWith('BEGIN:VCALENDAR')) return fail('このリンクは使えません。加藤まで連絡してください。');
+  $('w').textContent = text((ics.match(/^X-WR-CALNAME:(.*)$/m) || [])[1] || '').trim();
+  $('u').value = url; $('a').href = url.replace(/^https:/, 'webcal:');
+  const now = new Date(Date.now() + 324e5).toISOString().slice(0, 10).replace(/-/g, '');
+  const ev = ics.split('BEGIN:VEVENT').slice(1).map(x => {
+    let d = (x.match(/^DTSTART[^:\r\n]*:(\S+)/m) || [])[1] || '', h = '';
+    if (d.length > 8) {
+      const j = new Date(Date.UTC(+d.slice(0, 4), d.slice(4, 6) - 1, +d.slice(6, 8), +d.slice(9, 11) + 9, +d.slice(11, 13))).toISOString();
+      d = j.slice(0, 10).replace(/-/g, ''); h = ' ' + j.slice(11, 16);
+    }
+    return [d, h, text((x.match(/^SUMMARY:(.*)$/m) || [])[1] || '').trim()];
+  }).filter(x => x[0] >= now).sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]));
+  ev.slice(0, 10).forEach(([d, h, s]) => {
+    const li = document.createElement('li'), w = '日月火水木金土'[new Date(Date.UTC(+d.slice(0, 4), d.slice(4, 6) - 1, +d.slice(6, 8))).getUTCDay()];
+    li.textContent = +d.slice(0, 4) + '年' + +d.slice(4, 6) + '月' + +d.slice(6, 8) + '日（' + w + '）' + h + '　' + s;
+    $('l').append(li);
+  });
+  if (!ev.length) $('l').innerHTML = '<li>予定はまだありません</li>';
+  $('s').classList.remove('hide');
+}
+$('c').onclick = async () => {
+  $('u').select();
+  try { await navigator.clipboard.writeText($('u').value); } catch (e) { document.execCommand('copy'); }
+  $('m').textContent = 'コピーしました';
+};
+addEventListener('hashchange', () => location.reload());
+load();
+</script></body></html>
