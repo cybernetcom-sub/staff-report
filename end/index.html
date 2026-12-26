@@ -16,7 +16,7 @@ h1{font-size:20px;margin:8px 0 4px}
 label{display:block;font-size:14px;margin:12px 0 4px;color:#333}
 input,select,textarea{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px;background:#fff}
 textarea{min-height:72px}
-.row{display:flex;gap:8px;align-items:center}.row select{flex:1}
+.row{display:flex;gap:8px;align-items:center}.row select{flex:1}.nowbtn{flex:none;white-space:nowrap;padding:10px 12px;border:1px solid #bbb;border-radius:8px;background:#fff;font-size:15px}
 .big{font-size:24px;font-weight:bold}
 .note{font-size:13px;color:#666}
 .warn{background:#fff4e5;border:1px solid #f0b46c;border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
@@ -91,13 +91,14 @@ async function start() {
 function render() {
   let h = '<h1>終了報告</h1><div class="sub">' + esc(DATA.name) + '　' + esc(DATA.date) + '　' + esc(DATA.place) + '</div>';
   if (DATA.showDaily) {
-    const [dh, dm] = DATA.defaultEnd.split(':');
+    // 終了時刻の初期値：この画面を開いた時刻（＝業務終了を押した時刻）を5分単位で切り上げ
+    const [dh, dm] = ceil5(DATA.endPressed || null);
     const hours = []; for (let i = 6; i <= 23; i++) hours.push(String(i).padStart(2, '0'));
     const mins = []; for (let i = 0; i < 60; i += 5) mins.push(String(i).padStart(2, '0'));
     h += '<div class="card"><h2>日報</h2>'
       + '<label>開始時刻</label><div class="big">' + esc(DATA.startTime) + '</div>'
       + (DATA.late ? '<div class="warn">８H不足</div>' : '<div class="note">開始時刻は9:00で記録します。</div>')
-      + '<label>終了時刻</label><div class="row"><select id="endH">' + opts(hours, dh) + '</select>時<select id="endM">' + opts(mins, dm) + '</select>分</div>'
+      + '<label>終了時刻</label><div class="row"><select id="endH">' + opts(hours, dh) + '</select>時<select id="endM">' + opts(mins, dm) + '</select>分<button type="button" id="nowBtn" class="nowbtn">現在の時間</button></div>'
       + '<div class="card" style="background:#f7f9ff;margin:12px 0 0"><div>今日の残業：<b id="otToday"></b></div><div>今月の残業（今日を含む）：<b id="otMonth"></b></div><div class="note">勤務時間は9:00〜18:00（12:00〜13:00は休憩）。18:00より後を残業として計算します。</div></div>'
       + (DATA.showMileage ? '<label>走行距離（km）</label><input id="mileage" inputmode="decimal" placeholder="例：12345">' : '')
       + '<label>備考</label><textarea id="note"></textarea></div>';
@@ -111,7 +112,11 @@ function render() {
   }
   h += '<button class="submit" id="send">送信して業務終了</button>';
   app.innerHTML = h;
-  if (DATA.showDaily) { ['endH', 'endM'].forEach(id => document.getElementById(id).onchange = calcOT); calcOT(); }
+  if (DATA.showDaily) {
+    ['endH', 'endM'].forEach(id => document.getElementById(id).onchange = calcOT);
+    document.getElementById('nowBtn').onclick = () => { const [h2, m2] = ceil5(null); document.getElementById('endH').value = h2; document.getElementById('endM').value = m2; calcOT(); };
+    calcOT();
+  }
   if (DATA.showOvertimeClaim) {
     document.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => {
       const k = b.dataset.ot, d = Number(b.dataset.d);
@@ -134,6 +139,15 @@ function counterHtml(key, label) {
     + '<button type="button" data-ot="' + key + '" data-d="1">＋</button></div>';
 }
 
+// 時刻を5分単位で切り上げて ['HH','MM'] で返す（t は 'H:mm' か null＝今）。6:00〜23:55 に収める
+function ceil5(t) {
+  let h, m;
+  if (t && /^\d{1,2}:\d{2}/.test(t)) { [h, m] = t.split(':').map(Number); }
+  else { const d = new Date(); h = d.getHours(); m = d.getMinutes(); }
+  let total = h * 60 + Math.ceil(m / 5) * 5;
+  total = Math.min(Math.max(total, 6 * 60), 23 * 60 + 55);
+  return [String(Math.floor(total / 60)).padStart(2, '0'), String(total % 60).padStart(2, '0')];
+}
 function endTime() { return document.getElementById('endH').value + ':' + document.getElementById('endM').value; }
 function calcOT() {
   const m = Math.max(0, toMin(endTime()) - toMin(DATA.overtimeFrom));
